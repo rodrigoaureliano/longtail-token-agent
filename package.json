@@ -1,0 +1,19 @@
+{
+  "name": "longtail-token-agent",
+  "version": "0.1.0",
+  "description": "Solana token due-diligence agent: every figure in the memo links to the CoinGecko API response it came from.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "longtail-dd": "bin/longtail-dd.js" },
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build:web": "node scripts/build-web.mjs",
+    "dd": "node bin/longtail-dd.js",
+    "serve": "npm run build:web && npx --yes serve public"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "*"
+  },
+  "keywords": ["solana", "coingecko", "due-diligence", "ai-agent", "crypto"]
+}

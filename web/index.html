@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Long Tail Token DD — Solana due diligence from CoinGecko data</title>
+  <meta name="description" content="Type a Solana ticker or mint address and get a short due-diligence memo where every number links to the CoinGecko API response it came from." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Long Tail Token DD</h1>
+    <p class="sub">Solana token due diligence from CoinGecko data. Every figure in the memo links to the API response it came from.</p>
+  </header>
+
+  <main>
+    <form id="form" autocomplete="off">
+      <label for="q">Ticker, CoinGecko id or Solana mint address</label>
+      <div class="row">
+        <input id="q" name="q" placeholder="JUP  ·  bonk  ·  DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" required />
+        <button id="go" type="submit">Run due diligence</button>
+      </div>
+      <details id="keybox">
+        <summary>CoinGecko API key (optional)</summary>
+        <p class="hint" id="routeHint"></p>
+        <div class="row">
+          <input id="key" type="password" placeholder="CG-…" />
+          <select id="plan" aria-label="API plan">
+            <option value="demo">Demo key</option>
+            <option value="pro">Pro key</option>
+          </select>
+        </div>
+        <p class="hint">The key stays in this browser (localStorage) and is sent only to CoinGecko. It never appears in the memo links.</p>
+      </details>
+      <div class="examples">Try:
+        <button type="button" data-q="JUP">JUP</button>
+        <button type="button" data-q="BONK">BONK</button>
+        <button type="button" data-q="WIF">WIF</button>
+        <button type="button" data-q="JTO">JTO</button>
+      </div>
+    </form>
+
+    <section id="logwrap" hidden>
+      <h2>Agent log</h2>
+      <ol id="log"></ol>
+    </section>
+
+    <section id="out" hidden>
+      <div class="actions">
+        <button id="dlmd" type="button">Download memo (.md)</button>
+        <button id="dljson" type="button">Download report (.json)</button>
+      </div>
+      <article id="memo"></article>
+    </section>
+  </main>
+
+  <footer>
+    Data: <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> (incl. GeckoTerminal onchain data).
+    Source: <a href="https://github.com/rodrigoaureliano/longtail-token-agent" target="_blank" rel="noopener">GitHub</a> · MIT · Not financial advice.
+  </footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

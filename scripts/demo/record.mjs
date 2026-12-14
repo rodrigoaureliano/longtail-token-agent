@@ -162,6 +162,12 @@ async function main() {
     terminalPage('bash — longtail-token-agent', [{ text: `$ ${cmd}`, cls: 'c', type: true, wait: 600 }, ...logLines, { text: '$', cls: 'p' }]),
   );
 
+  // 1b) Same agent on the long-tail token (CLI), only to word the captions truthfully;
+  // the web page below makes its own live calls.
+  await run('node', ['bin/longtail-dd.js', SMALL, '--quiet', '--out', path.join(WORK, 'small.md'), '--json', path.join(WORK, 'small.json')], cliEnv);
+  const small = JSON.parse(await readFile(path.join(WORK, 'small.json'), 'utf8'));
+  const keyMissing = (r) => ['pools', 'info'].some((k) => r.errors?.[k]?.keyRequired);
+
   // 2) Real test run
   const tests = await run('npm', ['test', '--silent']);
   const testLines = tests.out
@@ -246,7 +252,11 @@ async function main() {
   await page.goto(`http://localhost:8792/jup.html`);
   cap(`Step 2 — the memo for ${name}. It opens with a verdict from transparent, rule-based red flags.`);
   await W(6000);
-  cap('Each flag shows the value that triggered it and links to the rule it applies.');
+  cap(
+    report.flags.length
+      ? 'Each flag shows the value that triggered it and links to the rule it applies.'
+      : 'No rule fired on the data retrieved. The memo also lists the checks it could not run, so the verdict never overstates.',
+  );
   await W(4500);
   await scrollTo('Market snapshot');
   cap('Market snapshot: price, market cap, FDV, volume, supply and all-time high — all from CoinGecko.');
@@ -279,11 +289,23 @@ async function main() {
   cap('Price history: returns, drawdown and volatility computed from daily closes; each names its formula.');
   await W(6000);
   await scrollTo('Liquidity and pools');
-  cap('Liquidity: reserves summed across Solana pools, the deepest pool’s share and the oldest pool’s age.');
-  await W(6500);
-  await scrollTo('Holder concentration');
-  cap('Holders and security: concentration, mint and freeze authority, honeypot check, trust score.');
-  await W(6500);
+  if (report.liquidity) {
+    cap('Liquidity: reserves summed across Solana pools, the deepest pool’s share and the oldest pool’s age.');
+    await W(6500);
+    await scrollTo('Holder concentration');
+    cap('Holders and security: concentration, mint and freeze authority, honeypot check, trust score.');
+    await W(6500);
+  } else {
+    cap(
+      keyMissing(report)
+        ? 'Pools, holders and security come from CoinGecko’s onchain endpoints. This run used the keyless public API, so they are marked unavailable, not guessed.'
+        : 'Pools, holders and security: the API returned no data for these in this run, so the memo says so instead of guessing.',
+    );
+    await W(5500);
+    await scrollTo('Holder concentration');
+    cap('With a free CoinGecko demo key, these sections fill in and the liquidity, holder and authority rules apply.');
+    await W(5500);
+  }
   await scrollTo('Comparables');
   cap('Comparables: peers from the token’s most specific CoinGecko category.');
   await W(6000);
@@ -293,25 +315,41 @@ async function main() {
 
   // Scene 5 — web page, long-tail token
   await page.goto('http://localhost:8791/');
-  cap('Step 3 — the web page runs the same agent in the browser. Now a long-tail token, by mint address.');
+  cap('Step 3 — the web page runs the same agent in the browser. Now a long-tail Solana token, by mint address.');
   await W(2500);
   await page.click('#q');
   await page.keyboard.type(SMALL, { delay: 25 });
   await W(600);
   await page.click('#go');
-  cap('This one is a small Solana token: the agent works from onchain pools when the coin index has no entry.');
+  cap(
+    small.identity.coinId
+      ? 'A small-cap Solana token: the mint resolves through CoinGecko’s contract endpoint, then the same calls run live.'
+      : 'This token is not in CoinGecko’s coin index, so the agent works from its onchain pools instead.',
+  );
   await page.waitForSelector('#memo h1', { timeout: 90_000 });
   await W(2500);
   await page.evaluate(() => document.getElementById('out').scrollIntoView({ behavior: 'smooth' }));
   await W(1200);
-  cap('The flags raised for this token today, each linked to the data that triggered it.');
-  await W(7000);
-  for (const h of ['Liquidity and pools', 'Holder concentration', 'Token security flags']) {
+  cap(
+    small.flags.length
+      ? 'The flags raised for this token today, each linked to the data that triggered it.'
+      : 'Verdict and market snapshot for this token today; every figure is a link to its API response.',
+  );
+  await W(6000);
+  await scrollTo('Price history');
+  cap('Ninety days of daily closes: change, drawdown and volatility, computed and cited the same way.');
+  await W(5500);
+  for (const h of ['Liquidity and pools', 'Token security flags']) {
     await scrollTo(h);
-    await W(3800);
+    await W(2800);
   }
-  cap('Pools, holders and token authorities for the long tail — same rules, same citations.');
-  await W(3000);
+  cap(
+    small.liquidity
+      ? 'Pools, holders and token authorities for the long tail — same rules, same citations.'
+      : 'Onchain sections need an API key on this plan, so they show as unavailable. Then comparables from its category.',
+  );
+  await scrollTo('Comparables');
+  await W(4500);
 
   // Scene 6 — tests
   await page.goto(`http://localhost:8792/term-test.html`);

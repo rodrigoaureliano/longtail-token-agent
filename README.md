@@ -60,7 +60,7 @@ COINGECKO_PLAN=pro node bin/longtail-dd.js JTO     # Pro key: pro-api host + top
 
 | Environment variable | Meaning |
 |---|---|
-| `COINGECKO_API_KEY` | CoinGecko key. Without it the public API is used (lower rate limits; some onchain endpoints may require a key). |
+| `COINGECKO_API_KEY` | CoinGecko key. Without it the keyless public API is used: market, price-history and category endpoints work, but every `/onchain/*` endpoint answers HTTP 401, so the liquidity, holder and security sections show as unavailable (key required) and unlisted tokens cannot be resolved by ticker. A free demo key unlocks them. |
 | `COINGECKO_PLAN` | `demo` (default when a key is set; host `api.coingecko.com`, header `x-cg-demo-api-key`) or `pro` (host `pro-api.coingecko.com`, header `x-cg-pro-api-key`). |
 | `COINGECKO_BASE_URL` | Override the API base URL (mirrors, local testing). |
 | `ANTHROPIC_API_KEY` | Only for `--narrative`. Or sign in once with `ant auth login`. |
@@ -154,6 +154,7 @@ scripts/demo/          demo video recorder (Playwright + ffmpeg)
 
 ## Limitations
 
+- Without an API key, the onchain (GeckoTerminal) endpoints are not available: the memo still renders, marks those sections as unavailable and says the verdict only covers the data retrieved. The keyless API also throttles bursts (HTTP 429); the client backs off exponentially and honours `Retry-After`.
 - Holder distribution and security fields come from GeckoTerminal's token info and can lag the chain (`holders.last_updated` is shown). Individual top-holder wallets need a Pro plan.
 - Liquidity sums the first page of pools returned for the token (the deepest ones); very fragmented tokens may have more.
 - Category comparables need the token to be in the CoinGecko coin index.

@@ -58,8 +58,9 @@ export function createClient({
   keyInQuery = false,
   proxyUrl = null,
   baseUrl = null, // override the API host (tests, mirrors); citations use it too
-  maxRetries = 2,
-  retryDelayMs = 1500,
+  maxRetries = 4,
+  retryDelayMs = 2000,
+  maxRetryWaitMs = 65_000,
   now = () => new Date(),
 } = {}) {
   if (!fetchImpl) throw new Error('No fetch implementation available');
@@ -106,8 +107,11 @@ export function createClient({
         throw new CoinGeckoError(`Network error calling ${path}: ${err.message}`, { path });
       }
       if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
+        // Respect Retry-After; otherwise back off exponentially. The keyless public API
+        // throttles bursts hard, so short fixed delays are not enough.
         const ra = Number(res.headers?.get?.('retry-after'));
-        await sleep(Number.isFinite(ra) && ra > 0 ? ra * 1000 : retryDelayMs * (attempt + 1));
+        const wait = Number.isFinite(ra) && ra > 0 ? ra * 1000 : retryDelayMs * 2 ** attempt;
+        await sleep(Math.min(wait, maxRetryWaitMs));
         attempt++;
         continue;
       }

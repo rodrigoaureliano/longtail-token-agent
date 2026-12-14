@@ -7,7 +7,7 @@ import { changeOver, maxDrawdown, annualizedVol, dailyCloses, chooseCategory, po
 import { formatValue } from '../src/core/facts.js';
 import { parseNarrative, collectFacts } from '../src/narrative.js';
 import { parseArgs } from '../src/cli.js';
-import { fakeFetch, JUP_MINT, LONGTAIL_MINT, NOW } from './fixtures/data.js';
+import { fakeFetch, routes, JUP_MINT, LONGTAIL_MINT, NOW } from './fixtures/data.js';
 
 const DAY = 86_400_000;
 const run = async (input, opts = {}) => {
@@ -126,6 +126,43 @@ test('agent: every fact points at a request that was actually made', async () =>
       assert.ok(urls.has(fact.source.url), `${key} cites ${fact.source.url}`);
     }
   }
+});
+
+// Keyless public API: every /onchain/* endpoint answers 401.
+const keyless = () => {
+  const inner = fakeFetch({ ...routes, '/search?query=NOPE': { coins: [] } });
+  const fn = async (url, init) => {
+    if (new URL(url).pathname.includes('/onchain/')) {
+      fn.calls.push({ url, headers: init?.headers || {} });
+      return { ok: false, status: 401, headers: new Map(), json: async () => ({}), text: async () => 'Requests without API key are not allowed for this endpoint.' };
+    }
+    return inner(url, init);
+  };
+  fn.calls = inner.calls;
+  return fn;
+};
+
+test('agent: without an API key, onchain sections are marked unavailable (key required) and not retried', async () => {
+  const fetchImpl = keyless();
+  const client = createClient({ fetchImpl, now: () => new Date(NOW), maxRetries: 0 });
+  const report = await runDiligence('JUP', { client, nowMs: NOW });
+  assert.equal(report.market.price.value, 0.9, 'market data still works');
+  assert.equal(report.liquidity, null);
+  assert.equal(report.holders, null);
+  assert.equal(report.security, null);
+  assert.ok(report.errors.pools.keyRequired && report.errors.info.keyRequired);
+  const onchainCalls = fetchImpl.calls.filter((c) => c.url.includes('/onchain/'));
+  assert.equal(onchainCalls.length, 1, 'pools and info are skipped after the first 401');
+  assert.equal(report.identity.address.path, 'detail_platforms.solana.contract_address');
+  const md = renderMarkdown(buildMemo(report));
+  assert.match(md, /Pool data unavailable: this CoinGecko endpoint requires an API key/);
+  assert.match(md, /Security info unavailable: this CoinGecko endpoint requires an API key/);
+  assert.match(md, /Not checked \(data unavailable\): liquidity, holder concentration, token security/);
+});
+
+test('resolve: unlisted ticker without a key fails with a clear message instead of a raw 401', async () => {
+  const client = createClient({ fetchImpl: keyless(), maxRetries: 0 });
+  await assert.rejects(runDiligence('NOPE', { client }), /needs a CoinGecko API key/);
 });
 
 // -------------------------------------------------------------------- memo

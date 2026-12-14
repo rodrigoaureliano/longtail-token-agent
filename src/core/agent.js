@@ -25,6 +25,8 @@ export function authorityActive(v) {
   const s = String(v).trim().toLowerCase();
   return !(s === '' || s === 'no' || s === 'none' || s === 'false' || s === 'null' || s === 'revoked');
 }
+/** 401/403 from CoinGecko: the endpoint is not available without (or on this) API key. */
+export const isKeyError = (e) => !!e && (e.status === 401 || e.status === 403);
 const yes = (v) => v === true || String(v).toLowerCase() === 'yes' || String(v).toLowerCase() === 'true';
 
 export async function runDiligence(input, { client, log = () => {}, nowMs = Date.now(), days = 90, comps = 8 } = {}) {
@@ -38,7 +40,7 @@ export async function runDiligence(input, { client, log = () => {}, nowMs = Date
     try {
       return await fn();
     } catch (err) {
-      errors[key] = { message: err.message, status: err.status ?? null };
+      errors[key] = { message: err.message, status: err.status ?? null, keyRequired: isKeyError(err) };
       L(`! ${key} unavailable: ${err.message}`);
       return null;
     }
@@ -50,16 +52,30 @@ export async function runDiligence(input, { client, log = () => {}, nowMs = Date
 
   // --- Onchain tools (GeckoTerminal data served by the CoinGecko API) --------------
   L('Fetching onchain token, pools and token info (holders + security)');
-  const [tok, pools, info] = await Promise.all([
-    safe('onchainToken', () => client.get(`/onchain/networks/solana/tokens/${addr}`, {}, { label: 'Onchain token', webUrl: tokenWebUrl(addr) })),
-    safe('pools', () => client.get(`/onchain/networks/solana/tokens/${addr}/pools`, { page: 1 }, { label: 'Onchain pools for token', webUrl: tokenWebUrl(addr) })),
-    safe('info', () => client.get(`/onchain/networks/solana/tokens/${addr}/info`, {}, { label: 'Onchain token info (holders, security)', webUrl: tokenWebUrl(addr) })),
-  ]);
+  // The token call goes first: if the plan cannot use onchain endpoints (the keyless
+  // public API answers 401), the other two are skipped instead of burning rate limit.
+  const tok = await safe('onchainToken', () => client.get(`/onchain/networks/solana/tokens/${addr}`, {}, { label: 'Onchain token', webUrl: tokenWebUrl(addr) }));
+  let pools = null;
+  let info = null;
+  if (isKeyError(errors.onchainToken)) {
+    for (const key of ['pools', 'info']) errors[key] = { ...errors.onchainToken, keyRequired: true };
+    errors.onchainToken.keyRequired = true;
+    L('Onchain endpoints need a CoinGecko API key on this plan; skipping pools and token info');
+  } else {
+    [pools, info] = await Promise.all([
+      safe('pools', () => client.get(`/onchain/networks/solana/tokens/${addr}/pools`, { page: 1 }, { label: 'Onchain pools for token', webUrl: tokenWebUrl(addr) })),
+      safe('info', () => client.get(`/onchain/networks/solana/tokens/${addr}/info`, {}, { label: 'Onchain token info (holders, security)', webUrl: tokenWebUrl(addr) })),
+    ]);
+  }
   const tokA = tok?.data?.data?.attributes;
   const infoA = info?.data?.data?.attributes;
 
   const identity = {
-    address: fact(addr, tok?.source || token.detailSource || info?.source || { url: tokenWebUrl(addr) }, tok ? 'data.attributes.address' : 'input', { fmt: 'address' }),
+    address: tok
+      ? fact(addr, tok.source, 'data.attributes.address', { fmt: 'address' })
+      : token.detail
+        ? fact(addr, token.detailSource, token.detail.detail_platforms?.solana?.contract_address ? 'detail_platforms.solana.contract_address' : 'platforms.solana', { fmt: 'address' })
+        : fact(addr, info?.source || { url: tokenWebUrl(addr) }, 'input', { fmt: 'address' }),
     name: null,
     symbol: null,
     coinId: token.coinId,

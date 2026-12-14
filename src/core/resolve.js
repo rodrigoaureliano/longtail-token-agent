@@ -65,7 +65,15 @@ export async function resolveToken(client, rawInput, log = () => {}) {
   }
 
   log(`No listed Solana coin matched; searching onchain pools on Solana`);
-  const pools = await tryGet(client, '/onchain/search/pools', { query: input, network: 'solana' }, { label: 'Onchain pool search' });
+  let pools;
+  try {
+    pools = await tryGet(client, '/onchain/search/pools', { query: input, network: 'solana' }, { label: 'Onchain pool search' });
+  } catch (err) {
+    if (err.status === 401 || err.status === 403) {
+      throw new Error(`"${input}" is not a listed Solana coin on CoinGecko, and the onchain pool search needs a CoinGecko API key (set COINGECKO_API_KEY) or the token's mint address`);
+    }
+    throw err;
+  }
   const first = pools?.data?.[0];
   const baseId = first?.relationships?.base_token?.data?.id; // "solana_<mint>"
   if (baseId && baseId.startsWith('solana_')) {

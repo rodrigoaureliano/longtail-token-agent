@@ -44,6 +44,10 @@ export function buildMemo(r) {
   // Verdict + flags
   B.push({ type: 'h2', parts: ['Verdict'] });
   B.push({ type: 'p', parts: [{ kind: 'strong', text: verdict(r.flags) }] });
+  const unchecked = uncheckedSections(r);
+  if (unchecked.length) {
+    B.push({ type: 'p', parts: [{ kind: 'em', text: `Not checked (data unavailable): ${unchecked.join(', ')}. The verdict covers only the data that was retrieved.` }] });
+  }
   if (r.flags.length) {
     B.push({
       type: 'ul',
@@ -196,8 +200,22 @@ export function buildMemo(r) {
 function unavailable(r, key, what) {
   const e = r.errors?.[key];
   if (!e) return `${what} unavailable.`;
+  if (e.keyRequired || e.status === 401 || e.status === 403) {
+    return `${what} unavailable: this CoinGecko endpoint requires an API key on the current plan (set COINGECKO_API_KEY; a free demo key works).`;
+  }
+  if (e.status === 429) return `${what} unavailable: CoinGecko rate limit reached; run again in a minute or use an API key.`;
   if (!e.status) return `${what} unavailable: ${e.message.replace(/\d/g, '')}.`;
   return `${what} unavailable: the API returned an error for this request (see the agent log).`;
+}
+
+/** Sections whose checks could not run, so the verdict does not overstate what was checked. */
+function uncheckedSections(r) {
+  const out = [];
+  if (!r.liquidity) out.push('liquidity');
+  if (!r.holders) out.push('holder concentration');
+  if (!r.security) out.push('token security');
+  if (!r.price) out.push('price history');
+  return out;
 }
 
 // ---------------------------------------------------------------- renderers

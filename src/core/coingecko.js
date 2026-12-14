@@ -57,12 +57,14 @@ export function createClient({
   fetchImpl = globalThis.fetch?.bind(globalThis),
   keyInQuery = false,
   proxyUrl = null,
+  baseUrl = null, // override the API host (tests, mirrors); citations use it too
   maxRetries = 2,
   retryDelayMs = 1500,
   now = () => new Date(),
 } = {}) {
   if (!fetchImpl) throw new Error('No fetch implementation available');
   const auth = proxyUrl ? { plan: 'proxy', base: PUBLIC_BASE, header: null, query: null } : resolveAuth({ apiKey, plan });
+  if (baseUrl) auth.base = baseUrl.replace(/\/$/, '');
   const sources = [];
   const byUrl = new Map();
 

@@ -35,3 +35,6 @@ li.flag.high { color:var(--high); } li.flag.medium { color:var(--med); } li.flag
 ol.sources { font-size:.85rem; word-break:break-all; }
 footer { color:var(--muted); font-size:.85rem; padding:2rem 1.25rem 3rem; }
 @media (max-width:640px) { .row { flex-direction:column; } }
+a.fact { position: relative; }
+a.fact:hover { background: #fff3b0; }
+a.fact:hover::after { content: attr(data-tip); position: absolute; left: 0; top: 1.7em; background: #11151f; color: #e8ecf5; font: 12px/1.4 ui-monospace, monospace; font-weight: 400; padding: 5px 9px; border-radius: 6px; white-space: nowrap; z-index: 20; box-shadow: 0 4px 14px rgba(0,0,0,.25); }

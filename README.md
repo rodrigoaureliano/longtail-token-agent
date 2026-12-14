@@ -62,6 +62,7 @@ COINGECKO_PLAN=pro node bin/longtail-dd.js JTO     # Pro key: pro-api host + top
 |---|---|
 | `COINGECKO_API_KEY` | CoinGecko key. Without it the public API is used (lower rate limits; some onchain endpoints may require a key). |
 | `COINGECKO_PLAN` | `demo` (default when a key is set; host `api.coingecko.com`, header `x-cg-demo-api-key`) or `pro` (host `pro-api.coingecko.com`, header `x-cg-pro-api-key`). |
+| `COINGECKO_BASE_URL` | Override the API base URL (mirrors, local testing). |
 | `ANTHROPIC_API_KEY` | Only for `--narrative`. Or sign in once with `ant auth login`. |
 
 Install globally to get the `longtail-dd` command: `npm install -g .`
@@ -115,6 +116,16 @@ The thresholds are deliberately simple and live in `RULES` in `src/core/agent.js
 
 Verdict: any HIGH flag means **HIGH RISK**, otherwise any MEDIUM flag means **ELEVATED RISK**, otherwise **NO MAJOR RED FLAGS in the checked data**. The tool describes data; it does not give investment advice.
 
+## Demo video
+
+`docs/demo-script.md` is the shot list. `scripts/demo/record.mjs` records it from real runs: it runs the CLI and the web page against the live API, captures the screen with headless Chromium (Playwright) and burns English captions into an MP4 with ffmpeg.
+
+```bash
+DEMO_SMALL=<long-tail Solana mint> node scripts/demo/record.mjs   # writes docs/demo.mp4, docs/demo.gif, docs/demo.srt
+```
+
+`DEMO_FIXTURES=1` does a dry run against the test fixtures to check the pipeline; that output is not real data and should not be published.
+
 ## Tests
 
 ```bash
@@ -137,6 +148,8 @@ src/narrative.js       optional guarded Claude summary (Node only)
 web/                   static page (index.html, app.js, style.css)
 api/                   Vercel functions: CoinGecko proxy + health check
 docs/demo-script.md    3-minute demo video script
+docs/submission.md     hackathon form answers
+scripts/demo/          demo video recorder (Playwright + ffmpeg)
 ```
 
 ## Limitations

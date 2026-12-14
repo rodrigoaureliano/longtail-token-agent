@@ -253,7 +253,7 @@ function partHtml(p) {
   if (typeof p === 'string') return h(p);
   switch (p.kind) {
     case 'fact':
-      return `<a class="fact" href="${h(p.source.url)}" title="${h(factTitle(p))}" target="_blank" rel="noopener">${h(display(p))}</a>`;
+      return `<a class="fact" href="${h(p.source.url)}" data-tip="${h(factTitle(p))}" aria-label="${h(display(p))}: ${h(factTitle(p))}" target="_blank" rel="noopener">${h(display(p))}</a>`;
     case 'link':
       return `<a href="${h(p.url)}" target="_blank" rel="noopener">${h(p.text)}</a>`;
     case 'strong':

@@ -19,6 +19,7 @@ Options:
 Environment:
   COINGECKO_API_KEY   CoinGecko API key (optional; public API is used without it)
   COINGECKO_PLAN      demo (default when a key is set) or pro
+  COINGECKO_BASE_URL  Override the API base URL (mirrors, testing)
   ANTHROPIC_API_KEY   Only for --narrative (or sign in with \`ant auth login\`)
 
 Examples:
@@ -57,7 +58,7 @@ export async function main() {
     process.exit(opts.help ? 0 : 2);
   }
   const log = opts.quiet ? () => {} : (m) => console.error(`  › ${m}`);
-  const client = createClient({ apiKey: process.env.COINGECKO_API_KEY || undefined, plan: process.env.COINGECKO_PLAN || undefined });
+  const client = createClient({ apiKey: process.env.COINGECKO_API_KEY || undefined, plan: process.env.COINGECKO_PLAN || undefined, baseUrl: process.env.COINGECKO_BASE_URL || undefined });
   log(`CoinGecko plan: ${client.plan} (${client.base})`);
 
   const report = await runDiligence(opts.input, { client, log, days: opts.days });
@@ -90,6 +91,6 @@ export async function main() {
 function standaloneHtml(body, report) {
   const title = report.identity.name ? `DD memo: ${report.identity.name.value}` : 'DD memo';
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title.replace(/</g, '&lt;')}</title>
-<style>body{font:15px/1.55 system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#1d2433}a.fact{font-variant-numeric:tabular-nums;font-weight:600}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #e3e6ee;padding:.35rem .5rem;text-align:left}li.flag.high{color:#a3121f}li.flag.medium{color:#8a5a00}.meta{color:#667}</style></head><body>${body}</body></html>`;
+<style>body{font:15px/1.55 system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#1d2433}a.fact{font-variant-numeric:tabular-nums;font-weight:600}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #e3e6ee;padding:.35rem .5rem;text-align:left}li.flag.high{color:#a3121f}li.flag.medium{color:#8a5a00}.meta{color:#667}a.fact{position:relative}a.fact:hover{background:#fff3b0}a.fact:hover::after{content:attr(data-tip);position:absolute;left:0;top:1.7em;background:#11151f;color:#e8ecf5;font:12px/1.4 ui-monospace,monospace;font-weight:400;padding:5px 9px;border-radius:6px;white-space:nowrap;z-index:20;box-shadow:0 4px 14px rgba(0,0,0,.25)}</style></head><body>${body}</body></html>`;
 }
 

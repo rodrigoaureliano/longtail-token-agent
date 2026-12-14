@@ -104,6 +104,13 @@ export function createClient({
       try {
         res = await fetchImpl(requestUrl, { headers });
       } catch (err) {
+        // In browsers a throttled response without CORS headers surfaces as a network
+        // error ("Failed to fetch"), so network errors get the same backoff as 429.
+        if (attempt < maxRetries) {
+          await sleep(Math.min(retryDelayMs * 2 ** attempt, maxRetryWaitMs));
+          attempt++;
+          continue;
+        }
         throw new CoinGeckoError(`Network error calling ${path}: ${err.message}`, { path });
       }
       if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {

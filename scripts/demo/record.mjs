@@ -326,27 +326,38 @@ async function main() {
       ? 'A small-cap Solana token: the mint resolves through CoinGecko’s contract endpoint, then the same calls run live.'
       : 'This token is not in CoinGecko’s coin index, so the agent works from its onchain pools instead.',
   );
-  await page.waitForSelector('#memo h1', { timeout: 90_000 });
+  await page.waitForSelector('#memo h1', { timeout: 240_000 });
+  // Word the rest of this scene from what the page actually rendered.
+  const web = await page.evaluate(() => {
+    const t = document.getElementById('memo').innerText;
+    return { price: !/Price history unavailable/.test(t), pools: !/Pool data unavailable/.test(t), comps: !/Comparables unavailable/.test(t), flags: !!document.querySelector('#memo li.flag') };
+  });
   await W(2500);
   await page.evaluate(() => document.getElementById('out').scrollIntoView({ behavior: 'smooth' }));
   await W(1200);
   cap(
-    small.flags.length
+    web.flags
       ? 'The flags raised for this token today, each linked to the data that triggered it.'
       : 'Verdict and market snapshot for this token today; every figure is a link to its API response.',
   );
   await W(6000);
   await scrollTo('Price history');
-  cap('Ninety days of daily closes: change, drawdown and volatility, computed and cited the same way.');
+  cap(
+    web.price
+      ? 'Ninety days of daily closes: change, drawdown and volatility, computed and cited the same way.'
+      : 'Price history could not be fetched in this run, and the memo says so rather than filling the gap.',
+  );
   await W(5500);
   for (const h of ['Liquidity and pools', 'Token security flags']) {
     await scrollTo(h);
     await W(2800);
   }
   cap(
-    small.liquidity
+    web.pools
       ? 'Pools, holders and token authorities for the long tail — same rules, same citations.'
-      : 'Onchain sections need an API key on this plan, so they show as unavailable. Then comparables from its category.',
+      : web.comps
+        ? 'Onchain sections need an API key on this plan, so they show as unavailable. Then comparables from its category.'
+        : 'Onchain sections need an API key on this plan, so they show as unavailable rather than guessed.',
   );
   await scrollTo('Comparables');
   await W(4500);

@@ -44,6 +44,17 @@ test('client retries on 429', async () => {
   assert.equal(n, 2);
 });
 
+test('client retries network errors (browser view of a throttled CORS response)', async () => {
+  let n = 0;
+  const fetchImpl = async () => {
+    if (++n === 1) throw new TypeError('Failed to fetch');
+    return { ok: true, status: 200, json: async () => ({ ok: 1 }) };
+  };
+  const client = createClient({ fetchImpl, retryDelayMs: 1 });
+  assert.deepEqual((await client.get('/ping')).data, { ok: 1 });
+  assert.equal(n, 2);
+});
+
 // ----------------------------------------------------------------- metrics
 test('metrics: change, drawdown, volatility', () => {
   const s = [0, 1, 2, 3].map((d) => [d * DAY, [100, 150, 75, 90][d]]);

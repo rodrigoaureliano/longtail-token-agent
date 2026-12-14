@@ -1,0 +1,83 @@
+1
+00:00:00,017 --> 00:00:06,454
+Long Tail Token DD — Solana token due diligence where every number has a source.
+
+2
+00:00:06,534 --> 00:00:09,955
+Step 1 — run the CLI with a ticker: JUP.
+
+3
+00:00:10,035 --> 00:00:23,833
+The agent resolves the ticker to its Solana deployment, then calls the CoinGecko endpoints one by one.
+
+4
+00:00:23,913 --> 00:00:27,349
+Every call is recorded as a numbered source with its URL and fetch time.
+
+5
+00:00:27,429 --> 00:00:33,350
+Step 2 — the memo for Jupiter. It opens with a verdict from transparent, rule-based red flags.
+
+6
+00:00:33,430 --> 00:00:38,758
+No rule fired on the data retrieved. The memo also lists the checks it could not run, so the verdict never overstates.
+
+7
+00:00:38,838 --> 00:00:44,889
+Market snapshot: price, market cap, FDV, volume, supply and all-time high — all from CoinGecko.
+
+8
+00:00:44,969 --> 00:00:50,564
+Hover any number: the tooltip names the source request and the exact JSON path.
+
+9
+00:00:50,644 --> 00:00:58,505
+Click it and you get the raw CoinGecko API response behind that figure. Nothing is typed by hand.
+
+10
+00:00:58,585 --> 00:01:05,411
+Price history: returns, drawdown and volatility computed from daily closes; each names its formula.
+
+11
+00:01:05,491 --> 00:01:11,818
+Pools, holders and security come from CoinGecko’s onchain endpoints. This run used the keyless public API, so they are marked unavailable, not guessed.
+
+12
+00:01:11,898 --> 00:01:18,225
+With a free CoinGecko demo key, these sections fill in and the liquidity, holder and authority rules apply.
+
+13
+00:01:18,305 --> 00:01:25,132
+Comparables: peers from the token’s most specific CoinGecko category.
+
+14
+00:01:25,212 --> 00:01:29,675
+Sources: every request the agent made, with a link to the matching web page.
+
+15
+00:01:29,755 --> 00:01:34,037
+Step 3 — the web page runs the same agent in the browser. Now a long-tail Solana token, by mint address.
+
+16
+00:01:34,117 --> 00:02:01,262
+A small-cap Solana token: the mint resolves through CoinGecko’s contract endpoint, then the same calls run live.
+
+17
+00:02:01,342 --> 00:02:08,169
+Verdict and market snapshot for this token today; every figure is a link to its API response.
+
+18
+00:02:08,249 --> 00:02:21,085
+Ninety days of daily closes: change, drawdown and volatility, computed and cited the same way.
+
+19
+00:02:21,165 --> 00:02:26,511
+Onchain sections need an API key on this plan, so they show as unavailable. Then comparables from its category.
+
+20
+00:02:26,591 --> 00:02:35,376
+Step 4 — tests, including one that fails if any number in a memo is not a link.
+
+21
+00:02:35,456 --> 00:02:41,377
+Open source under MIT — CLI, web page and tests. Thanks for watching.
